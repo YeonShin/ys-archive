@@ -2,19 +2,23 @@ import { useState, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
-import { OptimisticAction } from '../components/Guestbook';
 import {
-  deleteGuestbookMessage,
-  editGuestbookMessage,
-  verifyPassword,
-} from '../services/guestbookApi';
+  deleteGuestbookAction,
+  editGuestbookAction,
+  verifyGuestbookPasswordAction,
+} from '../actions/guestbook.action';
+import { OptimisticAction } from '../components/Guestbook';
 import { GuestbookMessage } from '../type';
 
 interface UseGuestbookActionsProps {
   onOptimisticUpdate: (action: OptimisticAction) => void;
+  onMutationSuccess: () => Promise<void>;
 }
 
-export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsProps) => {
+export const useGuestbookActions = ({
+  onOptimisticUpdate,
+  onMutationSuccess,
+}: UseGuestbookActionsProps) => {
   const [actionState, setActionState] = useState<{
     type: 'edit' | 'delete' | null;
     message: GuestbookMessage | null;
@@ -45,7 +49,7 @@ export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsP
         },
       });
 
-      const result = await editGuestbookMessage({
+      const result = await editGuestbookAction({
         id: editingId,
         content: content.trim(),
         password: editPassword,
@@ -53,6 +57,7 @@ export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsP
       });
 
       if (result.success) {
+        await onMutationSuccess();
         toast.success('방명록이 수정되었습니다.');
         setEditingId(null);
       } else {
@@ -71,7 +76,7 @@ export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsP
 
     if (actionState.type === 'edit') {
       startTransition(async () => {
-        const result = await verifyPassword({
+        const result = await verifyGuestbookPasswordAction({
           id: message.id,
           password: actionPassword.trim(),
         });
@@ -80,7 +85,7 @@ export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsP
           // 비밀번호 확인 성공 시 인라인 수정 모드로 전환
           setEditingId(message.id);
 
-          setUnmaskedContent(result.originalContent || message.content);
+          setUnmaskedContent(result.data?.originalContent || message.content);
           setEditPassword(actionPassword.trim());
 
           setActionState({ type: null, message: null });
@@ -96,12 +101,13 @@ export const useGuestbookActions = ({ onOptimisticUpdate }: UseGuestbookActionsP
           payload: message.id,
         });
 
-        const result = await deleteGuestbookMessage({
+        const result = await deleteGuestbookAction({
           id: message.id,
           password: actionPassword,
         });
 
         if (result.success) {
+          await onMutationSuccess();
           toast.success('삭제에 성공하였습니다.');
 
           setActionState({ type: null, message: null });

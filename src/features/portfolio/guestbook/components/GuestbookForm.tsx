@@ -1,22 +1,21 @@
 import { useState, useTransition } from 'react';
 
-import { useRouter } from 'next/navigation';
-
 import { Lock, LockOpen } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-import { createGuestbookMessage } from '../services/guestbookApi';
+import { createGuestbookAction } from '../actions/guestbook.action';
 import { OptimisticAction } from './Guestbook';
 
 interface GuestbookFormProps {
   onOptimisticUpdate: (action: OptimisticAction) => void;
   currentPage: number;
+  onPageChange: (page: number) => void;
 }
 
-const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) => {
+const GuestbookForm = ({ onOptimisticUpdate, currentPage, onPageChange }: GuestbookFormProps) => {
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [content, setContent] = useState('');
@@ -24,7 +23,6 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
 
   const [showSuccess, setShowSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const router = useRouter();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -55,7 +53,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
         },
       });
 
-      const result = await createGuestbookMessage(payload);
+      const result = await createGuestbookAction(payload);
 
       if (result.success) {
         toast.success('방명록이 등록되었습니다.');
@@ -65,9 +63,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
         setTimeout(() => setShowSuccess(false), 3000);
 
         if (currentPage !== 1) {
-          const params = new URLSearchParams();
-          params.set('page', '1');
-          router.push(`/?${params.toString()}`);
+          onPageChange(1);
         }
       } else {
         toast.error(result.message);
@@ -89,6 +85,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
             type="text"
             placeholder="닉네임"
             aria-label="닉네임"
+            aria-required="true"
           />
           <input
             value={password}
@@ -97,6 +94,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
             type="password"
             placeholder="비밀번호"
             aria-label="비밀번호"
+            aria-required="true"
             maxLength={20}
           />
         </div>
@@ -110,6 +108,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
             maxLength={200}
             placeholder="방명록을 남겨주세요 😊"
             aria-label="방명록 내용"
+            aria-required="true"
           />
           {/* Left Controls (비공개 토글 등) */}
           <div className="absolute bottom-3 left-4 flex items-center gap-1.5">
@@ -117,7 +116,7 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
               type="button"
               role="switch"
               aria-checked={isPublic}
-              aria-label={isPublic ? '공개 모드' : '비공개 모드'}
+              aria-label="방명록 공개 여부"
               onClick={() => setIsPublic(!isPublic)}
               className={cn(
                 'focus-visible:ring-brand-primary flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none',
@@ -127,11 +126,11 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
               )}
             >
               {isPublic ? (
-                <span className="flex items-center justify-center gap-2">
+                <span aria-hidden="true" className="flex items-center justify-center gap-2">
                   <LockOpen size={12} /> 공개
                 </span>
               ) : (
-                <span className="flex items-center justify-center gap-2">
+                <span aria-hidden="true" className="flex items-center justify-center gap-2">
                   <Lock size={12} /> 비공개
                 </span>
               )}
@@ -153,7 +152,9 @@ const GuestbookForm = ({ onOptimisticUpdate, currentPage }: GuestbookFormProps) 
       </div>
 
       {showSuccess && (
-        <p className="text-center text-xs text-green-500">방명록이 등록되었습니다 ✓</p>
+        <p aria-live="polite" className="text-center text-xs text-green-500">
+          방명록이 등록되었습니다 ✓
+        </p>
       )}
     </form>
   );

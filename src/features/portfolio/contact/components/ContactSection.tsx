@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 
 import SectionHeader from '@/features/portfolio/components/SectionHeader';
 import Guestbook from '@/features/portfolio/guestbook/components/Guestbook';
-import { GuestbookMessage } from '@/features/portfolio/guestbook/type';
+import { GuestbookResponse } from '@/features/portfolio/guestbook/type';
 import { getContainerVariants, getItemVariants } from '@/lib/animations';
 
 import { Contact } from '../type';
@@ -12,30 +12,22 @@ import ContactItem from './ContactItem';
 
 interface ContactSectionProps {
   contact: Contact[];
-  guestbook: GuestbookMessage[];
-  totalCount: number;
-  totalPages: number;
-  currentPage: number;
+  initialGuestbook: GuestbookResponse;
 }
 
 const containerVariants = getContainerVariants();
 const itemVariants = getItemVariants();
 
-const ContactSection = ({
-  contact,
-  guestbook,
-  totalCount,
-  totalPages,
-  currentPage,
-}: ContactSectionProps) => {
+const ContactSection = ({ contact, initialGuestbook }: ContactSectionProps) => {
   return (
     <motion.section
       id="contact"
+      tabIndex={-1}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: 0.2 }}
       variants={containerVariants}
-      className="bg-brand-neutral-light flex min-h-screen w-full flex-col items-center gap-8 px-6 py-24 md:py-32"
+      className="bg-brand-neutral-light flex min-h-screen w-full flex-col items-center gap-8 px-6 py-24 focus:outline-none md:py-32"
     >
       <div className="flex w-full max-w-4xl flex-col items-center gap-4">
         <SectionHeader title="Contact" korTitle="연락망" className="text-center" />
@@ -67,12 +59,7 @@ const ContactSection = ({
         className="via-brand-primary/30 mb-14 h-px w-full max-w-4xl bg-linear-to-r from-transparent to-transparent"
       />
 
-      <Guestbook
-        guestbook={guestbook}
-        totalCount={totalCount}
-        totalPages={totalPages}
-        currentPage={currentPage}
-      />
+      <Guestbook initialGuestbook={initialGuestbook} />
     </motion.section>
   );
 };
